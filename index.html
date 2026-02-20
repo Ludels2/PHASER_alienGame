@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exercício Alien</title>
+    <script src="https://cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+    </style>
+</head>
+
+<body>
+    <script>
+        // Variáveis que definem o tamanho do jogo
+        const larguraJogo = 700;
+        const alturaJogo = 850;
+
+        // Configurações do Phaser: tipo de renderização, dimensões, física e as funções principais (cena)
+        const config = {
+            type: Phaser.AUTO,
+            width: larguraJogo,
+            height: alturaJogo,
+
+            // Ativando o motor de física 'arcade' com gravidade no eixo Y e o modo debug ativado
+            physics: {
+                default: 'arcade',
+                arcade: {
+                    gravity: { y: 600 },
+                    debug: true
+                }
+            },
+
+            // Definição das funções que o Phaser vai executar em cada estágio do jogo
+            scene: {
+                preload: preload,
+                create: create,
+                update: update
+            }
+        };
+
+        // Criação da instância do jogo Phaser utilizando as configurações acima
+        const game = new Phaser.Game(config);
+
+        // Declaração das variáveis globais para que possam ser acessadas em todas as funções
+        var alien;
+        var teclado;
+        var fogo;
+        var plataforma;
+        var plataforma_2;
+        var moeda;
+        var pontuacao = 0;
+        var placar;
+        // Lista (Array) contendo as mensagens de conquista do jogador
+        var conquistas = ["10 moedas ai sim", "20 uau", "50? Nada mal", "100? Você é o GOAT"];
+        var mensagem;
+
+        function preload() {
+            // Carregando as imagens que serão usadas no jogo
+            this.load.image('background', 'assets/bg.png');
+            this.load.image('player', 'assets/alienigena.png');
+            this.load.image('turbo', 'assets/turbo.png');
+            this.load.image('plataforma_tijolos', 'assets/tijolos.png');
+            this.load.image('moeda', 'assets/moeda.png');
+            this.load.image('plataforma_tijolos2', 'assets/tijolos.png');
+        }
+
+        function create() {
+            // Posicionando o plano de fundo no centro da tela
+            this.add.image(larguraJogo / 2, alturaJogo / 2, 'background');
+
+            // Criando o sprite do fogo do turbo, inicialmente invisível
+            fogo = this.add.sprite(0, 0, 'turbo');
+            fogo.setVisible(false);
+
+            // Criando o alienigena com física e impedindo que ele saia dos limites da tela
+            alien = this.physics.add.sprite(larguraJogo / 2, 0, 'player');
+            alien.setCollideWorldBounds(true);
+
+            // Configurando as teclas de seta do teclado
+            teclado = this.input.keyboard.createCursorKeys();
+
+            // Criando as plataformas como objetos estáticos (não se movem)
+            plataforma = this.physics.add.staticImage(500, alturaJogo / 2, 'plataforma_tijolos');
+            plataforma_2 = this.physics.add.staticImage(200, alturaJogo / 2, 'plataforma_tijolos2');
+
+            // Adicionando colisores para que o alien não atravesse as plataformas
+            this.physics.add.collider(alien, plataforma);
+            this.physics.add.collider(alien, plataforma_2);
+
+            // Criando a moeda, ativando colisão com bordas, quique (bounce) e colisão com plataformas
+            moeda = this.physics.add.sprite(larguraJogo / 2, 0, 'moeda');
+            moeda.setCollideWorldBounds(true);
+            moeda.setBounce(0.7);
+            this.physics.add.collider(moeda, plataforma);
+            this.physics.add.collider(moeda, plataforma_2);
+
+            // Criando o texto do placar na tela
+            placar = this.add.text(50, 50, 'Moedas:' + pontuacao, { fontSize: '45px', fill: '#495613' });
+
+            // Lógica de quando o alien encosta na moeda (overlap)
+            this.physics.add.overlap(alien, moeda, () => {
+                moeda.setVisible(false); // Esconde a moeda temporariamente
+                var posicaoMoeda_X = Phaser.Math.RND.between(50, 650); // Sorteia nova posição X
+                moeda.setPosition(posicaoMoeda_X, 100); // Reposiciona a moeda no topo
+                pontuacao += 1; // Aumenta a pontuação
+                placar.setText('Moedas:' + pontuacao); // Atualiza o placar
+                moeda.setVisible(true); // Mostra a moeda novamente
+
+                // SE a pontuação atingir 10, exibe a primeira mensagem da lista 'conquistas' e apaga após 2 segundos
+                if (pontuacao == 10) {
+                    mensagem.setText(conquistas[0]);
+                    this.time.addEvent({
+                        delay: 2000,
+                        callback: () => { mensagem.setText(''); },
+                        callbackScope: this
+                    });
+                }
+                // SE a pontuação atingir 20, exibe a segunda mensagem da lista
+                if (pontuacao == 20) {
+                    mensagem.setText(conquistas[1]);
+                    this.time.addEvent({
+                        delay: 5000,
+                        callback: () => { mensagem.setText(''); },
+                        callbackScope: this
+                    });
+                }
+                // SE a pontuação atingir 50, exibe a terceira mensagem da lista
+                if (pontuacao == 50) {
+                    mensagem.setText(conquistas[2]);
+                    this.time.addEvent({
+                        delay: 5000,
+                        callback: () => { mensagem.setText(''); },
+                        callbackScope: this
+                    });
+                }
+                // SE a pontuação atingir 100, exibe a quarta mensagem da lista
+                if (pontuacao == 100) {
+                    mensagem.setText(conquistas[3]);
+                    this.time.addEvent({
+                        delay: 5000,
+                        callback: () => { mensagem.setText(''); },
+                        callbackScope: this
+                    });
+                }
+            });
+
+            // Criando o objeto de texto que exibirá as mensagens de conquista
+            mensagem = this.add.text(50, 100, '', { fontSize: '30px', fill: '#FFD700' });
+        }
+
+        function update() {
+            // Lógica de movimento horizontal do alien (esquerda e direita)
+            if (teclado.left.isDown) {
+                alien.setVelocityX(-250);
+            }
+            else if (teclado.right.isDown) {
+                alien.setVelocityX(250);
+            }
+            else {
+                alien.setVelocityX(0); // Para o alien se nenhuma tecla lateral for pressionada
+            }
+
+            // Lógica de movimento vertical (pulo/voo) e ativação do efeito visual de turbo
+            if (teclado.up.isDown) {
+                alien.setVelocityY(-250);
+                ativarTurbo();
+            }
+            else {
+                semTurbo();
+            }
+
+            // Atualiza a posição do fogo para seguir sempre o alien
+            fogo.setPosition(alien.x, alien.y + alien.height / 2);
+        }
+
+        // Função que torna o sprite do fogo visível
+        function ativarTurbo() {
+            fogo.setVisible(true);
+        }
+
+        // Função que torna o sprite do fogo invisível
+        function semTurbo() {
+            fogo.setVisible(false);
+        }
+    </script>
+
+</body>
+
+</html>
